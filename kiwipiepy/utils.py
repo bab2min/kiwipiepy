@@ -52,6 +52,10 @@ def _check_tag(tag):
     if not isinstance(tag, str) or tag.split('-')[0] not in _valid_tags:
         raise ValueError(f'{repr(tag)} is an invalid tag.')
 
+def _base_tag(tag):
+    # 불규칙 활용 표시(-I, -R)를 뗀 기본 태그. 예: 'VV-I' -> 'VV'
+    return tag.split('-', 1)[0]
+
 def _to_pair(token):
     if isinstance(token, str):
         return token, _default_tag
@@ -124,7 +128,14 @@ filename: str
         except (TypeError, ValueError):
             raise ValueError("`word` should be in a tuple of `(form, tag)`.")
 
-        return (form, tag) in self.stopwords or tag in self.stoptags
+        return self._is_stopword(form, tag)
+
+    def _is_stopword(self, form, tag):
+        # 불규칙 활용 태그(VV-I 등)는 규칙 활용 태그(VV)로 등록한 항목에도 걸린다.
+        if (form, tag) in self.stopwords or tag in self.stoptags:
+            return True
+        base = _base_tag(tag)
+        return base != tag and ((form, base) in self.stopwords or base in self.stoptags)
 
     def add(self, tokens):
         '''불용어 사전에 새로운 항목을 등록합니다.
@@ -170,5 +181,4 @@ filtered_tokens: List[kiwipiepy.Token]
     불용어를 제외한 나머지 토큰의 리스트입니다. 각 항목은 `kiwipiepy.Token`입니다.
         '''
 
-        return [token for token in tokens
-                if (token.form, token.tag) not in self.stopwords and token.tag not in self.stoptags]
+        return [token for token in tokens if not self._is_stopword(token.form, token.tag)]

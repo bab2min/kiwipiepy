@@ -763,6 +763,30 @@ def test_stopwords():
         assert restored.stopwords == stopwords.stopwords
         assert restored.stoptags == stopwords.stoptags
 
+def test_stopwords_irregular_tags():
+    kiwi = Kiwi()
+    tokens = kiwi.tokenize('음악을 듣고 길을 걸었다')
+    assert ('걷', 'VV-I') in [(t.form, t.tag) for t in tokens]
+
+    # 불규칙 활용 태그(VV-I)도 규칙 활용 태그(VV)로 등록한 불용어에 걸려야 합니다.
+    stopwords = Stopwords(curpath + '/test_corpus/custom_stopwords.txt')
+    stopwords.add(('걷', 'VV'))
+    assert (('걷', 'VV-I') in stopwords) == True
+    assert '걷' not in [t.form for t in stopwords.filter(tokens)]
+    assert '걷' not in [t.form for t in kiwi.tokenize('음악을 듣고 길을 걸었다', stopwords=stopwords)]
+
+    # 태그만 등록한 경우에도 그 품사의 불규칙 활용형까지 걸러냅니다.
+    stopwords = Stopwords(curpath + '/test_corpus/custom_stopwords.txt')
+    stopwords.stoptags.add('VV')
+    assert (('듣', 'VV-I') in stopwords) == True
+    assert [t for t in stopwords.filter(tokens) if t.tag.startswith('VV')] == []
+
+    # 불규칙 활용 태그로 직접 등록한 항목은 그 태그에만 적용됩니다.
+    stopwords = Stopwords(curpath + '/test_corpus/custom_stopwords.txt')
+    stopwords.add(('걷', 'VV-I'))
+    assert (('걷', 'VV-I') in stopwords) == True
+    assert (('걷', 'VV') in stopwords) == False
+
 def test_tokenize():
     kiwi = Kiwi()
     text = "다녀온 후기\n\n<강남 토끼정에 다녀왔습니다.> 음식도 맛있었어요 다만 역시 토끼정 본점 답죠?ㅎㅅㅎ 그 맛이 크으.. 아주 맛있었음...! ^^"
