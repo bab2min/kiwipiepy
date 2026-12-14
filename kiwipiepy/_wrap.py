@@ -3203,7 +3203,7 @@ See Also
         generate_oov_dict:bool = False,
         transform:Iterable[Tuple[Tuple[str, str], Tuple[str, str]]] = None,
     ):
-        if isinstance(input_path, str):
+        if isinstance(input_path, str) or not isinstance(input_path, (list, tuple)):
             input_path = [input_path]
         return super().convert_hsdata(input_path, output_path, morpheme_def_path, morpheme_def_min_cnt, generate_oov_dict, transform)
 
@@ -3230,6 +3230,8 @@ See Also
         transform:Iterable[Tuple[Tuple[str, str], Tuple[str, str]]] = None,
         seed:int = 0,
         generate_unlikelihoods:int = -1,
+        complex_dropout_prob:float = 0,
+        non_keyframe_prob:float = 1,
     ):
         return super().make_hsdataset(
             inputs, 
@@ -3243,6 +3245,8 @@ See Also
             noun_augmenting_prob,
             emoji_augmenting_prob,
             sb_augmenting_prob,
+            complex_dropout_prob,
+            non_keyframe_prob,
             generate_unlikelihoods,
             token_filter, 
             window_filter, 

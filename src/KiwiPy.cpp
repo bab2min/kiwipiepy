@@ -1137,6 +1137,8 @@ struct KiwiObject : py::CObject<KiwiObject>
 		float nounAugmentingProb = 0,
 		float emojiAugmentingProb = 0,
 		float sbAugmentingProb = 0,
+		float complexDropoutProb = 0,
+		float nonKeyframeProb = 1,
 		size_t generateUnlikelihoods = -1,
 		PyObject* tokenFilter = nullptr, 
 		PyObject* windowFilter = nullptr, 
@@ -3126,6 +3128,33 @@ float KiwiObject::contextSimilarity(PyObject* a, PyObject* b)
 	return congLm->contextSimilarity(aContextId, bContextId);
 }
 
+namespace
+{
+	class PyLineStreamBuf : public std::streambuf
+	{
+		py::UniqueObj iter;
+		string line;
+
+		int_type underflow() override
+		{
+			if (gptr() < egptr()) return traits_type::to_int_type(*gptr());
+			py::UniqueObj item{ PyIter_Next(iter.get()) };
+			if (!item)
+			{
+				if (PyErr_Occurred()) throw py::ExcPropagation{};
+				return traits_type::eof();
+			}
+			line = py::toCpp<string>(item.get());
+			if (line.empty() || line.back() != '\n') line.push_back('\n');
+			setg(line.data(), line.data(), line.data() + line.size());
+			return traits_type::to_int_type(*gptr());
+		}
+
+	public:
+		PyLineStreamBuf(py::UniqueObj&& _iter) : iter{ move(_iter) } {}
+	};
+}
+
 void KiwiObject::convertHSData(
 	PyObject* inputPathes,
 	const string& outputPath,
@@ -3165,7 +3194,29 @@ void KiwiObject::convertHSData(
 		}, "`transform` must be an iterable of `List[Tuple[str, str]]`.");
 	}
 
-	builder.convertHSData(py::toCpp<vector<string>>(inputPathes), 
+	vector<unique_ptr<ifstream>> files;
+	vector<unique_ptr<PyLineStreamBuf>> bufs;
+	vector<unique_ptr<istream>> lineStreams;
+	vector<istream*> inputs;
+	py::foreach<PyObject*>(inputPathes, [&](PyObject* item)
+	{
+		if (PyUnicode_Check(item))
+		{
+			files.emplace_back(std::make_unique<ifstream>());
+			inputs.emplace_back(&openFile(*files.back(), py::toCpp<string>(item)));
+		}
+		else
+		{
+			py::UniqueObj iter{ PyObject_GetIter(item) };
+			if (!iter) throw py::ValueError{ "each item of `input_path` must be a path or an iterable of lines." };
+			bufs.emplace_back(std::make_unique<PyLineStreamBuf>(move(iter)));
+			lineStreams.emplace_back(std::make_unique<istream>(bufs.back().get()));
+			lineStreams.back()->exceptions(ios_base::badbit);
+			inputs.emplace_back(lineStreams.back().get());
+		}
+	}, "`input_path` must be an iterable of paths or iterables of lines.");
+
+	builder.convertHSData(inputs, 
 		outputPath, 
 		morphemeDefPathStr, 
 		morphemeDefMinCnt, 
@@ -3185,6 +3236,8 @@ py::UniqueObj KiwiObject::makeHSDataset(PyObject* inputPathes,
 	float nounAugmentingProb,
 	float emojiAugmentingProb,
 	float sbAugmentingProb,
+	float complexDropoutProb,
+	float nonKeyframeProb,
 	size_t generateUnlikelihoods,
 	PyObject* tokenFilter, 
 	PyObject* windowFilter, 
@@ -3263,6 +3316,8 @@ py::UniqueObj KiwiObject::makeHSDataset(PyObject* inputPathes,
 			nounAugmentingProb,
 			emojiAugmentingProb,
 			sbAugmentingProb,
+			complexDropoutProb,
+			nonKeyframeProb,
 			generateUnlikelihoods,
 		},
 		tf, 

@@ -31,7 +31,7 @@ classifiers = [
     "Programming Language :: C++",
 ]
 dependencies = [
-    "kiwipiepy_model>=0.25,<0.26",
+    "kiwipiepy_model>=0.26,<0.27",
     "numpy",
     "tqdm",
 ]

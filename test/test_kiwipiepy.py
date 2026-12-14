@@ -1158,13 +1158,13 @@ def test_issue_172():
 
 def test_compatible_jamo():
     kiwi = Kiwi()
-    res1 = kiwi.tokenize(u"이긴다. 이김. 이길것.", compatible_jamo=False)
+    res1 = kiwi.tokenize(u"이긴다. 바뀜. 이길것.", compatible_jamo=False)
     assert len(res1) == 10
     assert res1[1].form == u"ᆫ다"
     assert res1[4].form == u"ᆷ"
     assert res1[7].form == u"ᆯ"
 
-    res2 = kiwi.tokenize(u"이긴다. 이김. 이길것.", compatible_jamo=True)
+    res2 = kiwi.tokenize(u"이긴다. 바뀜. 이길것.", compatible_jamo=True)
     assert len(res2) == 10
     assert res2[1].form == u"ㄴ다"
     assert res2[4].form == u"ㅁ"
@@ -1293,10 +1293,10 @@ def test_cong_functions_reject_out_of_range_ids():
 
 def test_dialect():
     kiwi = Kiwi(enabled_dialects='jeju,archaic')
-    tokens = kiwi.tokenize("약주 ᄒᆞᆫ 잔 드셧수과?", allowed_dialects='jeju,archaic')
-    assert tokens[0].tagged_form == "약주/NNG"
+    tokens = kiwi.tokenize("밥 ᄒᆞᆫ 그릇 드셧수과?", allowed_dialects='jeju,archaic')
+    assert tokens[0].tagged_form == "밥/NNG"
     assert tokens[1].tagged_form == "ᄒᆞᆫ/MM"
-    assert tokens[2].tagged_form == "잔/NNG"
+    assert tokens[2].tagged_form == "그릇/NNG"
     assert tokens[3].tagged_form == "드시/VV"
     assert tokens[4].tagged_form in ("엇/EP", "었/EP")
     assert tokens[5].tagged_form == "수과/EF"
@@ -1319,7 +1319,7 @@ def test_split_into_forms():
             SplitForm('다', 'EF', 2, 3),
         ],
         '귀여워요': [SplitForm('귀여워요', 'VA-I+EF', 0, 4)],
-        '걸어': [SplitForm('걸', 'VV-I', 0, 1), SplitForm('어', 'EF', 1, 2)],
+        '걸어요': [SplitForm('걸', 'VV-I', 0, 1), SplitForm('어요', 'EF', 1, 3)],
         '학생입니다': [
             SplitForm('학생', 'NNG', 0, 2),
             SplitForm('입니다', 'VCP+EF', 2, 5),
