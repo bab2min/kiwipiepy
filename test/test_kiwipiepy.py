@@ -1076,6 +1076,13 @@ def test_empty_template():
     assert kiwi.template("", cache=False).format() == ""
 
 
+def test_template_ending_in_field():
+    kiwi = Kiwi()
+    assert kiwi.template("{}").format("서울") == "서울"
+    assert kiwi.template("{city}", cache=False).format(city="서울") == "서울"
+    assert kiwi.template("가격은 {:03d}").format(7).endswith("007")
+
+
 def test_template():
     kiwi = Kiwi()
 

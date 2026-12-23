@@ -83,7 +83,11 @@ class Template:
         opened = False
         for token in tokens:
             if opened:
-                target_tokens = next(parsed_iter)[0]
+                # Formatter.parse omits the trailing literal after a final field.
+                next_part = next(parsed_iter, None)
+                if next_part is None:
+                    break
+                target_tokens = next_part[0]
                 next_placeholder = next(placeholder_iter, None)
                 opened = False
             elif next_placeholder and token.start == next_placeholder[0] and token.end == next_placeholder[0] + 1:
