@@ -57,13 +57,15 @@ class Template:
                 chunks.append('{}')
                 pretokenized_lists.append((offset, offset + 2, [PretokenizedToken('(', 'SSO', 0, 1), PretokenizedToken(')', 'SSC', 1, 2)]))
                 offset += 2
-                if field.isdigit():
+                # Attribute and item access still use the leading argument number.
+                arg_name = field.partition('.')[0].partition('[')[0]
+                if arg_name.isdecimal():
                     has_explicit_field_index = True
                     if implicit_field_index:
-                        raise ValueError('cannot switch from manual field specification to automatic field numbering')
+                        raise ValueError('cannot switch from automatic field numbering to manual field specification')
                 if field == '':
                     if has_explicit_field_index:
-                        raise ValueError('cannot switch from automatic field numbering to manual field specification')
+                        raise ValueError('cannot switch from manual field specification to automatic field numbering')
                     field = str(implicit_field_index)
                     implicit_field_index += 1
             
