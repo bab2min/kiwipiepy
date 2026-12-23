@@ -1076,6 +1076,23 @@ def test_empty_template():
     assert kiwi.template("", cache=False).format() == ""
 
 
+def test_template_ending_in_field():
+    kiwi = Kiwi()
+    assert kiwi.template("{}").format("서울") == "서울"
+    assert kiwi.template("{city}", cache=False).format(city="서울") == "서울"
+    assert kiwi.template("가격은 {:03d}").format(7) == "가격은 007"
+
+
+def test_template_mixed_field_numbering():
+    kiwi = Kiwi()
+    for pattern in ("{0.real} {}", "{} {0.real}", "{0[key]} {}", "{} {0[key]}"):
+        with pytest.raises(ValueError):
+            kiwi.template(pattern)
+
+    assert kiwi.template("{0.real}").format(7) == "7"
+    assert kiwi.template("{item[key]}").format(item={"key": "서울"}) == "서울"
+
+
 def test_template():
     kiwi = Kiwi()
 
