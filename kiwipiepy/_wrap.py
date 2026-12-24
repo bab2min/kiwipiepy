@@ -1028,7 +1028,7 @@ Kiwi 분석 결과에서 해당 형태소의 분석 결과가 정확하게 나�
                 p = form.index(f, cursor)
                 if p < 0: break
                 new_analyzed.append((f, t, p, p + len(f)))
-                cursor = p
+                cursor = p + len(f)
             if len(new_analyzed) == len(analyzed):
                 analyzed = new_analyzed
         
