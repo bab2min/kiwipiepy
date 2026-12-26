@@ -861,6 +861,15 @@ def test_add_pre_analyzed_word():
     assert res[4].form == "판"
     assert res[4].span == (10, 11)
 
+    # 뒤 형태소와 같은 글자가 앞 형태소 안에도 있는 경우
+    kiwi.add_pre_analyzed_word('신한은행은', [('신한은행', 'NNP'), ('은', 'JX')], 100)
+
+    res = kiwi.tokenize("신한은행은 크다")
+    assert res[0].form == "신한은행"
+    assert res[0].span == (0, 4)
+    assert res[1].form == "은"
+    assert res[1].span == (4, 5)
+
 def test_space_tolerance():
     kiwi = Kiwi()
     s = "띄 어 쓰 기 문 제 가 있 습 니 다"
